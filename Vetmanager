@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VetManager Pro - Sistema de Gestión Veterinaria</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --secondary: #0ea5e9;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+            --purple: #8b5cf6;
+            --bg: #f0f9ff;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            --shadow-lg: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Mobile Bottom Navigation */
+        .mobile-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid var(--border);
+            padding: 0.5rem;
+            z-index: 1000;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+        }
+
+        .mobile-nav-items {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .mobile-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem;
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 0.625rem;
+            transition: all 0.3s ease;
+            border-radius: 12px;
+            min-width: 60px;
+        }
+
+        .mobile-nav-item.active {
+            color: var(--primary);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .mobile-nav-icon {
+            font-size: 1.25rem;
+            margin-bottom: 0.25rem;
+        }
+
+        /* Sidebar Navigation - Desktop */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            border-right: 1px solid var(--border);
+            padding: 2rem 1.5rem;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: var(--shadow-lg);
+            transition: transform 0.3s ease;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .logo-text h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.2;
+        }
+
+        .logo-text span {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.875rem 1rem;
+            border-radius: 10px;
+            color: var(--text-light);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(14, 165, 233, 0.1) 100%);
+            color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .nav-link.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: var(--danger);
+            color: white;
+            font-size: 0.625rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 10px;
+            font-weight: 700;
+            min-width: 18px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 2rem;
+            padding-bottom: 100px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 1.5rem 2rem;
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header-title h2 {
+            font-size: 1.5rem;
+            color: var(--text);
+            margin-bottom: 0.25rem;
+        }
+
+        .header-title p {
+            color: var(--text-light);
+            font-size: 0.875rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+            font-size: 0.875rem;
+            touch-action: manipulation;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #22c55e 0%, var(--primary) 100%);
+            color: white;
+        }
+
+        .btn-purple {
+            background: linear-gradient(135deg, var(--purple) 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(14, 165, 233, 0.1) 100%);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.875rem;
+        }
+
+        .stat-change {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            display: inline-block;
+        }
+
+        .stat-change.positive {
+            background: rgba(34, 197, 94, 0.1);
+            color: #16a34a;
+        }
+
+        /* Content Sections */
+        .content-section {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* Forms */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 0.875rem;
+        }
+
+        input, select, textarea {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+            background: white;
+            width: 100%;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-light);
+        }
+
+        tr:hover {
+            background: rgba(16, 185, 129, 0.02);
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-success {
+            background: rgba(34, 197, 94, 0.1);
+            color: #16a34a;
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: #d97706;
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #dc2626;
+        }
+
+        .badge-info {
+            background: rgba(14, 165, 233, 0.1);
+            color: #0284c7;
+        }
+
+        .badge-purple {
+            background: rgba(139, 92, 246, 0.1);
+            color: #7c3aed;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            background: transparent;
+            font-size: 1rem;
+        }
+
+        .btn-icon:hover {
+            background: var(--bg);
+            transform: scale(1.1);
+        }
+
+        .btn-icon.edit { color: var(--secondary); }
+        .btn-icon.delete { color: var(--danger); }
+        .btn-icon.view { color: var(--primary); }
+        .btn-icon.qr { color: var(--purple); }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: modalSlide 0.3s ease;
+            margin: auto;
+        }
+
+        @keyframes modalSlide {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            border-radius: 20px 20px 0 0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: var(--danger);
+            color: white;
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            background: #f8fafc;
+            border-radius: 0 0 20px 20px;
+            position: sticky;
+            bottom: 0;
+            flex-wrap: wrap;
+        }
+
+        /* Search and Filter */
+        .search-filter {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding-left: 2.5rem;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+        }
+
+        /* Reminders Specific */
+        .reminder-card {
+            border-left: 4px solid var(--accent);
+            padding: 1rem;
+            background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+            border-radius: 0 12px 12px 0;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .reminder-info h4 {
+            color: var(--text);
+            margin-bottom: 0.25rem;
+        }
+
+        .reminder-info p {
+            color: var(--text-light);
+            font-size: 0.875rem;
+        }
+
+        .reminder-date {
+            text-align: right;
+        }
+
+        .reminder-date .date {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .reminder-date .time {
+            font-size: 0.75rem;
+            color: var(--text-light);
+        }
+
+        /* Cash Register */
+        .cash-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .cash-box {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            padding: 1.5rem;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .cash-box.income { border-top: 4px solid var(--primary); }
+        .cash-box.expense { border-top: 4px solid var(--danger); }
+        .cash-box.balance { border-top: 4px solid var(--secondary); }
+
+        .cash-amount {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+
+        .cash-box.income .cash-amount { color: var(--primary); }
+        .cash-box.expense .cash-amount { color: var(--danger); }
+        .cash-box.balance .cash-amount { color: var(--secondary); }
+
+        /* Inventory Alerts */
+        .inventory-alert {
+            background: linear-gradient(135deg, #fef3c7 0%, #ffffff 100%);
+            border-left: 4px solid var(--accent);
+            padding: 1rem;
+            border-radius: 0 12px 12px 0;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .alert-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(245, 158, 11, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        /* QR Code Section */
+        .qr-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            border-radius: 12px;
+            border: 2px dashed var(--border);
+        }
+
+        .qr-code-display {
+            padding: 1rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        /* Invoice Styles */
+        .invoice-preview {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 600px;
+            margin: 0 auto;
+            font-family: 'Courier New', monospace;
+        }
+
+        .invoice-header {
+            text-align: center;
+            border-bottom: 2px solid var(--text);
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .invoice-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .invoice-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .invoice-table {
+            width: 100%;
+            margin: 1rem 0;
+            border-collapse: collapse;
+        }
+
+        .invoice-table th, .invoice-table td {
+            border: 1px solid var(--border);
+            padding: 0.5rem;
+            text-align: left;
+        }
+
+        .invoice-total {
+            text-align: right;
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-top: 1rem;
+            border-top: 2px solid var(--text);
+            padding-top: 1rem;
+        }
+
+        /* Stats Charts */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 1rem 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Mobile Card View for Tables */
+        .mobile-cards {
+            display: none;
+        }
+
+        .mobile-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .mobile-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .mobile-card-title {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .mobile-card-body {
+            font-size: 0.875rem;
+            color: var(--text-light);
+        }
+
+        .mobile-card-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: 280px;
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-bottom: 100px;
+            }
+
+            .mobile-nav {
+                display: block;
+            }
+
+            .header {
+                padding: 1rem;
+            }
+
+            .header-title h2 {
+                font-size: 1.25rem;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+            }
+
+            .stat-card {
+                padding: 1rem;
+            }
+
+            .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .cash-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .search-filter {
+                flex-direction: column;
+            }
+
+            .search-box {
+                min-width: 100%;
+            }
+
+            .table-container {
+                display: none;
+            }
+
+            .mobile-cards {
+                display: block;
+            }
+
+            .modal {
+                max-width: 100%;
+                margin: 0;
+                border-radius: 20px 20px 0 0;
+                max-height: 95vh;
+            }
+
+            .modal-overlay {
+                padding: 0;
+                align-items: flex-end;
+            }
+
+            .btn {
+                padding: 0.75rem 1rem;
+                font-size: 0.875rem;
+            }
+
+            .section-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .section-header .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .card-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .mobile-nav-item {
+                font-size: 0.625rem;
+                padding: 0.375rem;
+            }
+
+            .mobile-nav-icon {
+                font-size: 1.125rem;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            .sidebar, .header-actions, .btn, .action-btns, .mobile-nav {
+                display: none !important;
+            }
+            
+            .main-content {
+                margin-left: 0;
+                padding: 0;
+            }
+            
+            .card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+                break-inside: avoid;
+            }
+
+            .modal-overlay {
+                position: static;
+                display: block;
+            }
+
+            .modal {
+                max-width: 100%;
+                box-shadow: none;
+            }
+        }
+
+        /* Animations */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0.5rem;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab {
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border: none;
+            background: transparent;
+            color: var(--text-light);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tab:hover {
+            background: rgba(16, 185, 129, 0.05);
+            color: var(--primary);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Chip and Passport Display */
+        .chip-display {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.875rem;
+            word-break: break-all;
+        }
+
+        .passport-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, var(--purple) 0%, #7c3aed 100%);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Monthly Stats Cards */
+        .month-stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 0.75rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .month-stat-label {
+            color: var(--text-light);
+            font-size: 0.875rem;
+        }
+
+        .month-stat-value {
+            font-weight: 700;
+            color: var(--text);
+            font-size: 1.125rem;
+        }
+
+        /* FAB Button for Mobile */
+        .fab-button {
+            display: none;
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+            cursor: pointer;
+            z-index: 999;
+            transition: transform 0.3s ease;
+        }
+
+        .fab-button:active {
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 1024px) {
+            .fab-button {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+
+        /* Touch-friendly improvements */
+        @media (hover: none) {
+            .btn:hover, .nav-link:hover {
+                transform: none;
+            }
+            
+            .btn:active, .nav-link:active {
+                transform: scale(0.98);
+                opacity: 0.8;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar - Desktop Only -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">
+                <div class="logo-icon">🐾</div>
+                <div class="logo-text">
+                    <h1>VetManager Pro</h1>
+                    <span>Sistema Integral</span>
+                </div>
+            </div>
+            
+            <nav>
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a class="nav-link active" onclick="showSection('dashboard')">
+                            <span class="nav-icon">📊</span>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('caja')">
+                            <span class="nav-icon">💰</span>
+                            <span>Caja del Día</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('clientes')">
+                            <span class="nav-icon">👥</span>
+                            <span>Clientes y Mascotas</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('historias')">
+                            <span class="nav-icon">📋</span>
+                            <span>Historias Clínicas</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('inventario')">
+                            <span class="nav-icon">📦</span>
+                            <span>Inventario</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('recordatorios')">
+                            <span class="nav-icon">🔔</span>
+                            <span>Recordatorios</span>
+                            <span class="notification-badge" id="notifCount" style="display:none">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('facturacion')">
+                            <span class="nav-icon">🧾</span>
+                            <span>Facturación</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('estadisticas')">
+                            <span class="nav-icon">📈</span>
+                            <span>Estadísticas</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div style="margin-top: auto; padding-top: 2rem; border-top: 1px solid var(--border);">
+                <button class="btn btn-secondary" onclick="exportAllData()" style="width: 100%; margin-bottom: 0.5rem;">
+                    💾 Backup
+                </button>
+                <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(this)">
+                <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()" style="width: 100%;">
+                    📥 Restaurar
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="mobile-nav">
+            <div class="mobile-nav-items">
+                <a class="mobile-nav-item active" onclick="showSectionMobile('dashboard')">
+                    <span class="mobile-nav-icon">📊</span>
+                    <span>Inicio</span>
+                </a>
+                <a class="mobile-nav-item" onclick="showSectionMobile('caja')">
+                    <span class="mobile-nav-icon">💰</span>
+                    <span>Caja</span>
+                </a>
+                <a class="mobile-nav-item" onclick="showSectionMobile('clientes')">
+                    <span class="mobile-nav-icon">👥</span>
+                    <span>Clientes</span>
+                </a>
+                <a class="mobile-nav-item" onclick="showSectionMobile('historias')">
+                    <span class="mobile-nav-icon">📋</span>
+                    <span>Historias</span>
+                </a>
+                <a class="mobile-nav-item" onclick="showSectionMobile('mas')">
+                    <span class="mobile-nav-icon">☰</span>
+                    <span>Más</span>
+                </a>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title">
+                    <h2 id="pageTitle">Dashboard</h2>
+                    <p id="currentDate"></p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="showHelp()">❓ Ayuda</button>
+                </div>
+            </header>
+
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="content-section active">
+                <div class="dashboard-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div>
+                                <div class="stat-value" id="dashCitas">0</div>
+                                <div class="stat-label">Citas Hoy</div>
+                            </div>
+                            <div class="stat-icon">📅</div>
+                        </div>
+                        <span class="stat-change positive">Activas</span>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div>
+                                <div class="stat-value" id="dashIngresos">€0</div>
+                                <div class="stat-label">Ingresos Hoy</div>
+                            </div>
+                            <div class="stat-icon">💵</div>
+                        </div>
+                        <span class="stat-change positive">Balance positivo</span>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div>
+                                <div class="stat-value" id="dashPacientes">0</div>
+                                <div class="stat-label">Pacientes</div>
+                            </div>
+                            <div class="stat-icon">🐕</div>
+                        </div>
+                        <span class="stat-change positive">Total registrados</span>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div>
+                                <div class="stat-value" id="dashRecordatorios">0</div>
+                                <div class="stat-label">Pendientes</div>
+                            </div>
+                            <div class="stat-icon">⏰</div>
+                        </div>
+                        <span class="stat-change" id="dashRecordatoriosBadge">Revisar</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Actividad Reciente</h3>
+                    </div>
+                    <div id="actividadReciente">
+                        <div class="empty-state">
+                            <div class="empty-icon">📋</div>
+                            <p>No hay actividad reciente</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monthly Summary Mini -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Resumen del Mes</h3>
+                        <button class="btn btn-secondary" onclick="showSection('estadisticas')">Ver Completo →</button>
+                    </div>
+                    <div id="resumenMesMini">
+                        <div class="month-stat">
+                            <span class="month-stat-label">Ingresos del Mes</span>
+                            <span class="month-stat-value" id="mesIngresos">€0</span>
+                        </div>
+                        <div class="month-stat">
+                            <span class="month-stat-label">Nuevos Pacientes</span>
+                            <span class="month-stat-value" id="mesPacientes">0</span>
+                        </div>
+                        <div class="month-stat">
+                            <span class="month-stat-label">Consultas Realizadas</span>
+                            <span class="month-stat-value" id="mesConsultas">0</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Caja Section -->
+            <section id="caja" class="content-section">
+                <div class="cash-summary">
+                    <div class="cash-box income">
+                        <div class="stat-label">Ingresos</div>
+                        <div class="cash-amount" id="totalIngresos">€0.00</div>
+                        <button class="btn btn-success" onclick="openModal('ingreso')">+ Ingreso</button>
+                    </div>
+                    <div class="cash-box expense">
+                        <div class="stat-label">Egresos</div>
+                        <div class="cash-amount" id="totalEgresos">€0.00</div>
+                        <button class="btn btn-danger" onclick="openModal('egreso')">+ Egreso</button>
+                    </div>
+                    <div class="cash-box balance">
+                        <div class="stat-label">Balance</div>
+                        <div class="cash-amount" id="balanceCaja">€0.00</div>
+                        <button class="btn btn-primary" onclick="cerrarCaja()">Cerrar Caja</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Movimientos del Día</h3>
+                        <button class="btn btn-secondary" onclick="exportTableToExcel('tablaCaja', 'Caja')">📊 Excel</button>
+                    </div>
+                    <div class="table-container">
+                        <table id="tablaCaja">
+                            <thead>
+                                <tr>
+                                    <th>Hora</th>
+                                    <th>Tipo</th>
+                                    <th>Concepto</th>
+                                    <th>Método</th>
+                                    <th>Monto</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cajaBody"></tbody>
+                        </table>
+                    </div>
+                    <!-- Mobile Cards View -->
+                    <div class="mobile-cards" id="cajaMobileCards"></div>
+                </div>
+            </section>
+
+            <!-- Clientes Section -->
+            <section id="clientes" class="content-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Clientes y Mascotas</h3>
+                        <button class="btn btn-primary" onclick="openModal('cliente')">+ Nuevo</button>
+                    </div>
+                    
+                    <div class="search-filter">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="searchClientes" placeholder="Buscar nombre, teléfono, chip..." onkeyup="filterClientes()">
+                        </div>
+                        <button class="btn btn-secondary" onclick="exportTableToExcel('tablaClientes', 'Clientes')">📊 Excel</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="tablaClientes">
+                            <thead>
+                                <tr>
+                                    <th>Propietario</th>
+                                    <th>Mascota</th>
+                                    <th>Chip/Passport</th>
+                                    <th>Última Visita</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientesBody"></tbody>
+                        </table>
+                    </div>
+                    <!-- Mobile Cards View -->
+                    <div class="mobile-cards" id="clientesMobileCards"></div>
+                </div>
+            </section>
+
+            <!-- Historias Section -->
+            <section id="historias" class="content-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Historias Clínicas</h3>
+                        <button class="btn btn-primary" onclick="openModal('historia')">+ Consulta</button>
+                    </div>
+
+                    <div class="tabs">
+                        <button class="tab active" onclick="showTab('consultas')">Hoy</button>
+                        <button class="tab" onclick="showTab('archivo')">Archivo</button>
+                    </div>
+
+                    <div id="consultas" class="tab-content active">
+                        <div class="search-filter">
+                            <div class="search-box">
+                                <span class="search-icon">🔍</span>
+                                <input type="text" id="searchHistorias" placeholder="Buscar paciente..." onkeyup="filterHistorias()">
+                            </div>
+                            <button class="btn btn-secondary" onclick="exportTableToExcel('tablaHistorias', 'Historias')">📊 Excel</button>
+                        </div>
+
+                        <div class="table-container">
+                            <table id="tablaHistorias">
+                                <thead>
+                                    <tr>
+                                        <th>Hora</th>
+                                        <th>Paciente</th>
+                                        <th>Motivo</th>
+                                        <th>Diagnóstico</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historiasBody"></tbody>
+                            </table>
+                        </div>
+                        <!-- Mobile Cards View -->
+                        <div class="mobile-cards" id="historiasMobileCards"></div>
+                    </div>
+
+                    <div id="archivo" class="tab-content">
+                        <div class="search-filter">
+                            <input type="date" id="filtroFechaInicio" onchange="filtrarArchivo()">
+                            <input type="date" id="filtroFechaFin" onchange="filtrarArchivo()">
+                        </div>
+                        <div id="archivoResultados"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Inventario Section -->
+            <section id="inventario" class="content-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Inventario</h3>
+                        <button class="btn btn-primary" onclick="openModal('producto')">+ Producto</button>
+                    </div>
+
+                    <div id="alertasInventario"></div>
+
+                    <div class="search-filter">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="searchInventario" placeholder="Buscar producto..." onkeyup="filterInventario()">
+                        </div>
+                        <select id="filterCategoria" onchange="filterInventario()">
+                            <option value="">Todas las categorías</option>
+                            <option value="medicamento">Medicamentos</option>
+                            <option value="alimento">Alimentos</option>
+                            <option value="accesorio">Accesorios</option>
+                            <option value="higiene">Higiene</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="exportTableToExcel('tablaInventario', 'Inventario')">📊 Excel</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="tablaInventario">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Stock</th>
+                                    <th>Precio</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventarioBody"></tbody>
+                        </table>
+                    </div>
+                    <!-- Mobile Cards View -->
+                    <div class="mobile-cards" id="inventarioMobileCards"></div>
+                </div>
+            </section>
+
+            <!-- Recordatorios Section -->
+            <section id="recordatorios" class="content-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Recordatorios</h3>
+                        <button class="btn btn-primary" onclick="openModal('recordatorio')">+ Nuevo</button>
+                    </div>
+
+                    <div class="tabs">
+                        <button class="tab active" onclick="showTab('proximos')">Próximos</button>
+                        <button class="tab" onclick="showTab('hoy')">Hoy</button>
+                        <button class="tab" onclick="showTab('pasados')">Pasados</button>
+                    </div>
+
+                    <div id="proximos" class="tab-content active">
+                        <div id="listaRecordatoriosProximos"></div>
+                    </div>
+                    <div id="hoy" class="tab-content">
+                        <div id="listaRecordatoriosHoy"></div>
+                    </div>
+                    <div id="pasados" class="tab-content">
+                        <div id="listaRecordatoriosPasados"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Facturación Section -->
+            <section id="facturacion" class="content-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Facturación</h3>
+                        <button class="btn btn-primary" onclick="openModal('factura')">+ Nueva Factura</button>
+                    </div>
+
+                    <div class="search-filter">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="searchFacturas" placeholder="Buscar factura..." onkeyup="filterFacturas()">
+                        </div>
+                        <button class="btn btn-secondary" onclick="exportTableToExcel('tablaFacturas', 'Facturas')">📊 Excel</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="tablaFacturas">
+                            <thead>
+                                <tr>
+                                    <th>Nº Factura</th>
+                                    <th>Fecha</th>
+                                    <th>Cliente</th>
+                                    <th>Total</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="facturasBody"></tbody>
+                        </table>
+                    </div>
+                    <!-- Mobile Cards View -->
+                    <div class="mobile-cards" id="facturasMobileCards"></div>
+                </div>
+            </section>
+
+            <!-- Estadísticas Section -->
+            <section id="estadisticas" class="content-section">
+                <div class="stats-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Ingresos Mensuales</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chartIngresos"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Consultas por Tipo</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chartConsultas"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Top Productos Vendidos</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chartProductos"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Nuevos Pacientes por Mes</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chartPacientes"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Resumen Financiero Anual</h3>
+                    </div>
+                    <div id="resumenAnual">
+                        <div class="month-stat">
+                            <span class="month-stat-label">Total Ingresos Anuales</span>
+                            <span class="month-stat-value" id="anualIngresos">€0</span>
+                        </div>
+                        <div class="month-stat">
+                            <span class="month-stat-label">Total Egresos Anuales</span>
+                            <span class="month-stat-value" id="anualEgresos">€0</span>
+                        </div>
+                        <div class="month-stat">
+                            <span class="month-stat-label">Balance Neto</span>
+                            <span class="month-stat-value" id="anualBalance">€0</span>
+                        </div>
+                        <div class="month-stat">
+                            <span class="month-stat-label">Ticket Promedio</span>
+                            <span class="month-stat-value" id="ticketPromedio">€0</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Más Section (Mobile overflow) -->
+            <section id="mas" class="content-section">
+                <div class="card">
+                    <h3 class="card-title" style="margin-bottom: 1rem;">Más Opciones</h3>
+                    <div style="display: grid; gap: 1rem;">
+                        <button class="btn btn-secondary" onclick="showSection('inventario')" style="justify-content: flex-start;">
+                            <span>📦</span> Inventario
+                        </button>
+                        <button class="btn btn-secondary" onclick="showSection('recordatorios')" style="justify-content: flex-start;">
+                            <span>🔔</span> Recordatorios
+                        </button>
+                        <button class="btn btn-secondary" onclick="showSection('facturacion')" style="justify-content: flex-start;">
+                            <span>🧾</span> Facturación
+                        </button>
+                        <button class="btn btn-secondary" onclick="showSection('estadisticas')" style="justify-content: flex-start;">
+                            <span>📈</span> Estadísticas
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportAllData()" style="justify-content: flex-start;">
+                            <span>💾</span> Backup Completo
+                        </button>
+                        <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()" style="justify-content: flex-start;">
+                            <span>📥</span> Restaurar Backup
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Floating Action Button for Mobile -->
+    <button class="fab-button" id="fabButton" onclick="handleFabClick()">+</button>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modalContent"></div>
+    </div>
+
+    <script>
+        // Data Storage
+        let data = {
+            caja: [],
+            clientes: [],
+            historias: [],
+            inventario: [],
+            recordatorios: [],
+            facturas: [],
+            config: {
+                lastInvoiceNumber: 0,
+                clinicName: 'Clínica Veterinaria',
+                clinicAddress: '',
+                clinicPhone: '',
+                clinicEmail: '',
+                clinicCIF: ''
+            }
+        };
+
+        let currentChart = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            updateDate();
+            updateDashboard();
+            renderAll();
+            checkNotifications();
+            setInterval(checkNotifications, 60000);
+            
+            // Set current date for filters
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('filtroFechaInicio').value = today;
+            document.getElementById('filtroFechaFin').value = today;
+        });
+
+        function updateDate() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('es-ES', options);
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('vetManagerData');
+            if (saved) {
+                data = JSON.parse(saved);
+                // Ensure new fields exist for backward compatibility
+                if (!data.facturas) data.facturas = [];
+                if (!data.config) data.config = {
+                    lastInvoiceNumber: 0,
+                    clinicName: 'Clínica Veterinaria',
+                    clinicAddress: '',
+                    clinicPhone: '',
+                    clinicEmail: '',
+                    clinicCIF: ''
+                };
+            } else {
+                initializeSampleData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('vetManagerData', JSON.stringify(data));
+        }
+
+        function initializeSampleData() {
+            data.clientes = [
+                { id: 1, nombre: 'María García', telefono: '612345678', email: 'maria@email.com', 
+                  mascota: { nombre: 'Luna', especie: 'Perro', raza: 'Labrador', edad: '3 años', peso: '25kg', chip: '941000012345678', pasaporte: 'ES123456789' },
+                  ultimaVisita: new Date().toISOString() },
+                { id: 2, nombre: 'Carlos Rodríguez', telefono: '623456789', email: 'carlos@email.com',
+                  mascota: { nombre: 'Michi', especie: 'Gato', raza: 'Siamés', edad: '2 años', peso: '4kg', chip: '941000023456789', pasaporte: '' },
+                  ultimaVisita: new Date(Date.now() - 86400000).toISOString() }
+            ];
+
+            data.inventario = [
+                { id: 1, nombre: 'Vacuna Rabia', categoria: 'medicamento', stock: 15, stockMinimo: 5, precio: 25.50 },
+                { id: 2, nombre: 'Antiparasitario Interno', categoria: 'medicamento', stock: 3, stockMinimo: 10, precio: 18.00 },
+                { id: 3, nombre: 'Pienso Premium Perro', categoria: 'alimento', stock: 20, stockMinimo: 5, precio: 45.00 },
+                { id: 4, nombre: 'Shampoo Medicado', categoria: 'higiene', stock: 8, stockMinimo: 3, precio: 12.50 }
+            ];
+
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
+            data.recordatorios = [
+                { id: 1, clienteId: 1, tipo: 'vacuna', titulo: 'Vacuna Anual Rabia', 
+                  fecha: tomorrow.toISOString(), estado: 'pendiente', notas: 'Recordar traer cartilla' },
+                { id: 2, clienteId: 2, tipo: 'revision', titulo: 'Control Post-operatorio', 
+                  fecha: new Date().toISOString(), estado: 'pendiente', notas: 'Revisar puntos' }
+            ];
+
+            saveData();
+        }
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            
+            const titles = {
+                'dashboard': 'Dashboard',
+                'caja': 'Caja del Día',
+                'clientes': 'Clientes y Mascotas',
+                'historias': 'Historias Clínicas',
+                'inventario': 'Inventario',
+                'recordatorios': 'Recordatorios',
+                'facturacion': 'Facturación',
+                'estadisticas': 'Estadísticas',
+                'mas': 'Más Opciones'
+            };
+            document.getElementById('pageTitle').textContent = titles[sectionId] || 'VetManager';
+            
+            // Update FAB for mobile
+            updateFabButton(sectionId);
+            
+            renderAll();
+            
+            if (sectionId === 'estadisticas') {
+                setTimeout(renderCharts, 100);
+            }
+        }
+
+        function showSectionMobile(sectionId) {
+            document.querySelectorAll('.mobile-nav-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            if (sectionId === 'mas') {
+                showSection('mas');
+            } else {
+                showSection(sectionId);
+                // Update desktop nav to match
+                document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+                const desktopLink = document.querySelector(`.nav-link[onclick="showSection('${sectionId}')"]`);
+                if (desktopLink) desktopLink.classList.add('active');
+            }
+        }
+
+        function updateFabButton(sectionId) {
+            const fab = document.getElementById('fabButton');
+            const actions = {
+                'caja': () => openModal('ingreso'),
+                'clientes': () => openModal('cliente'),
+                'historias': () => openModal('historia'),
+                'inventario': () => openModal('producto'),
+                'recordatorios': () => openModal('recordatorio'),
+                'facturacion': () => openModal('factura')
+            };
+            
+            if (actions[sectionId]) {
+                fab.style.display = 'flex';
+                fab.onclick = actions[sectionId];
+            } else {
+                fab.style.display = 'none';
+            }
+        }
+
+        function handleFabClick() {
+            // Handled by updateFabButton
+        }
+
+        function showTab(tabName) {
+            const parent = event.target.parentElement;
+            parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const container = parent.parentElement;
+            container.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'archivo') {
+                filtrarArchivo();
+            } else {
+                renderRecordatorios();
+            }
+        }
+
+        // Dashboard
+        function updateDashboard() {
+            const today = new Date().toDateString();
+            
+            const citasHoy = data.historias.filter(h => new Date(h.fecha).toDateString() === today).length;
+            document.getElementById('dashCitas').textContent = citasHoy;
+            
+            const ingresosHoy = data.caja
+                .filter(m => m.tipo === 'ingreso' && new Date(m.fecha).toDateString() === today)
+                .reduce((sum, m) => sum + m.monto, 0);
+            document.getElementById('dashIngresos').textContent = '€' + ingresosHoy.toFixed(2);
+            
+            document.getElementById('dashPacientes').textContent = data.clientes.length;
+            
+            const pendientes = data.recordatorios.filter(r => r.estado === 'pendiente').length;
+            document.getElementById('dashRecordatorios').textContent = pendientes;
+            
+            const badge = document.getElementById('dashRecordatoriosBadge');
+            if (pendientes > 0) {
+                badge.textContent = pendientes + ' pendientes';
+                badge.className = 'stat-change badge-warning pulse';
+            } else {
+                badge.textContent = 'Al día';
+                badge.className = 'stat-change positive';
+            }
+
+            // Monthly stats for dashboard
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+            
+            const mesIngresos = data.caja
+                .filter(m => m.tipo === 'ingreso' && new Date(m.fecha).getMonth() === currentMonth && new Date(m.fecha).getFullYear() === currentYear)
+                .reduce((sum, m) => sum + m.monto, 0);
+            document.getElementById('mesIngresos').textContent = '€' + mesIngresos.toFixed(2);
+            
+            const mesPacientes = data.clientes.filter(c => {
+                const fecha = new Date(c.ultimaVisita);
+                return fecha.getMonth() === currentMonth && fecha.getFullYear() === currentYear;
+            }).length;
+            document.getElementById('mesPacientes').textContent = mesPacientes;
+            
+            const mesConsultas = data.historias.filter(h => {
+                const fecha = new Date(h.fecha);
+                return fecha.getMonth() === currentMonth && fecha.getFullYear() === currentYear;
+            }).length;
+            document.getElementById('mesConsultas').textContent = mesConsultas;
+        }
+
+        function checkNotifications() {
+            const now = new Date();
+            const pendientes = data.recordatorios.filter(r => {
+                const fecha = new Date(r.fecha);
+                return r.estado === 'pendiente' && fecha <= new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            }).length;
+            
+            const badge = document.getElementById('notifCount');
+            if (pendientes > 0) {
+                badge.textContent = pendientes;
+                badge.style.display = 'block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        // Render Functions
+        function renderAll() {
+            renderCaja();
+            renderClientes();
+            renderHistorias();
+            renderInventario();
+            renderRecordatorios();
+            renderFacturas();
+            updateDashboard();
+        }
+
+        function renderCaja() {
+            const tbody = document.getElementById('cajaBody');
+            const mobileContainer = document.getElementById('cajaMobileCards');
+            tbody.innerHTML = '';
+            mobileContainer.innerHTML = '';
+            
+            let ingresos = 0, egresos = 0;
+            const today = new Date().toDateString();
+            
+            const movimientosHoy = data.caja.filter(m => new Date(m.fecha).toDateString() === today)
+                .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+            
+            movimientosHoy.forEach(m => {
+                if (m.tipo === 'ingreso') ingresos += m.monto;
+                else egresos += m.monto;
+                
+                // Desktop table row
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${new Date(m.fecha).toLocaleTimeString('es-ES')}</td>
+                    <td><span class="badge ${m.tipo === 'ingreso' ? 'badge-success' : 'badge-danger'}">${m.tipo.toUpperCase()}</span></td>
+                    <td>${m.concepto}</td>
+                    <td>${m.metodoPago || 'Efectivo'}</td>
+                    <td style="color: ${m.tipo === 'ingreso' ? 'var(--primary)' : 'var(--danger)'}; font-weight:600;">
+                        ${m.tipo === 'ingreso' ? '+' : '-'}€${m.monto.toFixed(2)}
+                    </td>
+                    <td class="action-btns">
+                        <button class="btn-icon delete" onclick="deleteMovimiento(${m.id})">🗑️</button>
+                    </td>
+                `;
+
+                // Mobile card
+                const card = document.createElement('div');
+                card.className = 'mobile-card';
+                card.innerHTML = `
+                    <div class="mobile-card-header">
+                        <span class="mobile-card-title">${m.concepto}</span>
+                        <span class="badge ${m.tipo === 'ingreso' ? 'badge-success' : 'badge-danger'}">${m.tipo.toUpperCase()}</span>
+                    </div>
+                    <div class="mobile-card-body">
+                        <div class="mobile-card-row">
+                            <span>Hora: ${new Date(m.fecha).toLocaleTimeString('es-ES')}</span>
+                            <span style="color: ${m.tipo === 'ingreso' ? 'var(--primary)' : 'var(--danger)'}; font-weight:600;">
+                                ${m.tipo === 'ingreso' ? '+' : '-'}€${m.monto.toFixed(2)}
+                            </span>
+                        </div>
+                        <div class="mobile-card-row">
+                            <span>Método: ${m.metodoPago || 'Efectivo'}</span>
+                            <button class="btn-icon delete" onclick="deleteMovimiento(${m.id})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+                mobileContainer.appendChild(card);
+            });
+            
+            document.getElementById('totalIngresos').textContent = '€' + ingresos.toFixed(2);
+            document.getElementById('totalEgresos').textContent = '€' + egresos.toFixed(2);
+            document.getElementById('balanceCaja').textContent = '€' + (ingresos - egresos).toFixed(2);
+        }
+
+        function renderClientes() {
+            const tbody = document.getElementById('clientesBody');
+            const mobileContainer = document.getElementById('clientesMobileCards');
+            tbody.innerHTML = '';
+            mobileContainer.innerHTML = '';
+            
+            data.clientes.forEach(c => {
+                const chipPassport = [];
+                if (c.mascota.chip) chipPassport.push(`Chip: ${c.mascota.chip}`);
+                if (c.mascota.pasaporte) chipPassport.push(`Pass: ${c.mascota.pasaporte}`);
+                const identificacion = chipPassport.join('<br>') || 'Sin identificación';
+                
+                // Desktop row
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>
+                        <strong>${c.nombre}</strong><br>
+                        <small style="color:var
